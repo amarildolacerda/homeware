@@ -13,7 +13,14 @@ política de push, shared como fonte única, regras 1–57).
 
 **Data:** 2026-12-06 · **Branch:** `dev` · **Tag/versão do repo:** `v1.2.30` (hub em produção reporta `v1.2.30`)
 
-### Sessão 15 — MCP do hub para assistentes de IA (portátil)
+### Sessão 16 — logs do hub: fim do corte no meio e `vv` no boot
+
+1. Autorizado pelo usuário: corrigidos os itens 1 e 2 da avaliação de saúde dos logs. Causa real da truncação era `LOG_MSG_MAX=64` em `log_add()` (mensagens tipo `[tcp] Command dispatch: ... (remaining=6)` eram cortadas em 63 caracteres), não o buffer JSON.
+2. `hub/include/config.h`: `LOG_MSG_MAX` 64 → **128**. `hub/src/log_buffer.cpp`: `s_json` 4096 → **6144**, `log_get_json()` reescrito para contar entradas completas de trás para frente e emitir só as que cabem (recentes primeiro), escapando `"`/`\` sem estourar o destino; `Gateway iniciado " FW_VERSION` (sem `v` duplicado).
+3. Teste host novo `tests/log_buffer/` (stubs `Arduino.h`/`config.h`) + `tests/run_log_buffer_test.sh`: 4 testes OK (boot, mensagens longas, buffer saturado, escapes). `hub_32_ota` SUCCESS (flash 1.401.550 B, RAM 77.260 B). `hub_8266_ota` falha **pré-existente** (`FreeRTOS.h`/`AsyncJson.h` ausentes) — não relacionada.
+4. `AGENTS.md` regra 59. **Não OTA** (firmware de produção segue v1.2.30); commit local no `dev`, sem push.
+
+### Sessão anterior (2026-12-06) — sessão 15 — MCP do hub para assistentes de IA (portátil)
 
 1. Criado `mcp/hub_mcp.py`: servidor MCP **stdio** (JSON-RPC 2.0, só stdlib Python 3.10+) com 11 ferramentas: `hub_status`, `hub_sensors`, `hub_logs`, `hub_discover`, `hub_command`, `hub_sensor_action`, `hub_pairing`, `hub_publish`, `hub_restart`, `hub_console` e `hub_api`. `HUB_HOST` define o alvo (padrão `192.168.1.14`).
 2. Registrado em `opencode.json` (`mcp.servers.hub`, `type: local`, `protocol: legacy`, `HUB_HOST={env:HUB_HOST}`). O OpenCode reconectou ao vivo e as ferramentas apareceram como `tools.hub.*` via Code Mode. Validação real no hub: `/api/info` → `v1.2.30`, 4 paired/4 online, MQTT conectado; `/api/sensors` → 4 luzes; `/api/logs` e console `s` OK.
