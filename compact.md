@@ -11,6 +11,21 @@ política de push, shared como fonte única, regras 1–57).
 
 ## Última posição
 
+**Data:** 2026-12-06 · **Branch:** `dev` · **Tag/versão do repo:** `v1.2.30` (hub em produção ainda reporta `v1.2.29`)
+
+### Sessão 14 — hub TCP: re-register redundante + reboot sem mensagem
+
+1. **Redundância confirmada**: `handle_register()` (`hub/src/tcp_radio_handler.cpp:286-321`, branch "already registered") chama `sensor_registry_save()` mesmo alterando só campos RAM (`online`, `last_seen`, `reconnect_count`, `fw_version`, `type`, `mac`, `radio_type`). O save grava `paired/type/slot/mac/name/client_chip/radio_type/bridge_id` — bytes idênticos. O node TCP re-registra a cada **120 s** (`REREGISTER_INTERVAL_MS`, `shared/src/tcp_node_protocol.cpp:26,352`), por isso a mensagem aparece continuamente. É ineficiência, não causa confirmada de reboot.
+2. **Hipótese do watchdog de RX descartada por evidência ao vivo**: `GET /api/info` em 192.168.1.14 → uptime 1131 s, RX=151, 4 paired/4 online, `ntp_synced=false`, MQTT conectado. `/api/logs` mostra boot contínuo (sem reboot) com reconexões MQTT em ~511 s e ~926 s. Teste telnet de 25 s: conexão estável, `s` respondeu, uptime subiu normalmente.
+3. **Sintoma do usuário**: console é **telnet**, sessão cai sem mensagem e o uptime volta a zero → reboot duro (panic/WDT/brownout), cujo backtrace vai só para o serial; não é nenhum `ESP.restart()` do código (todos logam antes).
+4. **Instrumentação adicionada** (`hub/src/main.cpp`): `reset_reason_str()` + log no boot `[BOOT] Reset reason: ... (N)` via `console.printf` e `log_add("info", "Boot: reset reason ...")`; sobrevive ao reboot no `/api/logs`. O `log_add` teve que ir **depois** de `log_buffer_init()` (que zera o buffer) — na primeira versão o log era apagado. Build `hub_32_ota` SUCCESS (RAM 72.012 B, flash 1.401.426 B).
+5. **OTA autorizado e aplicado** (2026-12-06): 1º upload OK; 2 tentativas seguintes falharam (`Broken pipe`/`timeout` em 0–2%, sessão ArduinoOTA possivelmente presa) — resolvido com `POST /api/restart` e novo upload, OK. Verificado: `/api/info` → `fw_version=v1.2.30`, uptime 12,3 s, 4 paired/4 online, MQTT conectado; `/api/logs` → `Boot: reset reason software (ESP.restart) (3)` (baseline do reboot do OTA). Hub agora está na mesma versão do repo (`v1.2.30`).
+6. **Próximo passo**: aguardar o próximo reboot "natural" e ler `/api/logs`; se aparecer `panic`/`task WDT`, capturar backtrace no serial USB (`monitor.ps1`) — suspeita de escrita concorrente no `WiFiClient` do console a partir da task async do HTTP (handler de `/node/register` chama `console.printf` + `sensor_registry_save()` fora da task do `loop()`).
+
+---
+
+### Sessão anterior (2026-11-25)
+
 **Data:** 2026-11-25 · **Branch:** `dev` → `main_v1.2.30` → `main` · **Tag/versão:** `v1.2.30`
 **Estado:** `setup.sh`/scripts corrigidos; tipo da Sacada Branca confirmado como light após reflash. Promoção **concluída**: `dev` e `main` pushed, tag `v1.2.30` publicada; shared `b1dc22a` em `origin/dev`.
 

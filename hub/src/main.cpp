@@ -35,6 +35,31 @@ bool gateway_ntp_synced();
 
 static const char *TAG = PLATFORM_PREFIX "_gateway";
 
+#ifdef ESP32
+// Motivo do reset anterior (sobrevive ao reboot via log_add no boot).
+// Permite separar crash/panic e WDT de um ESP.restart() intencional.
+static const char* reset_reason_str(esp_reset_reason_t reason) {
+    switch (reason) {
+        case ESP_RST_POWERON:   return "power-on";
+        case ESP_RST_EXT:       return "external pin";
+        case ESP_RST_SW:        return "software (ESP.restart)";
+        case ESP_RST_PANIC:     return "panic/exception";
+        case ESP_RST_INT_WDT:   return "interrupt WDT";
+        case ESP_RST_TASK_WDT:  return "task WDT";
+        case ESP_RST_WDT:       return "other WDT";
+        case ESP_RST_DEEPSLEEP: return "deep sleep";
+        case ESP_RST_BROWNOUT:  return "brownout";
+        case ESP_RST_SDIO:      return "SDIO";
+        case ESP_RST_USB:       return "USB";
+        case ESP_RST_JTAG:      return "JTAG";
+        case ESP_RST_EFUSE:     return "efuse";
+        case ESP_RST_PWR_GLITCH:return "power glitch";
+        case ESP_RST_CPU_LOCKUP:return "CPU lockup";
+        default:                return "unknown";
+    }
+}
+#endif
+
 static unsigned long s_start_time = 0;
 static unsigned long s_last_telemetry = 0;
 static bool s_ntp_synced = false;
@@ -330,6 +355,12 @@ void setup() {
     log_add("info", "OTA: free=%u sketch=%u", ESP.getFreeSketchSpace(), ESP.getSketchSize());
     console.printf("[OTA] free_sketch=%u sketch=%u\n", ESP.getFreeSketchSpace(), ESP.getSketchSize());
     console.begin();
+#ifdef ESP32
+    {
+        esp_reset_reason_t reason = esp_reset_reason();
+        console.printf("[BOOT] Reset reason: %s (%d)\n", reset_reason_str(reason), (int)reason);
+    }
+#endif
     {
         char banner[64];
 #if defined(LORA_ENABLED) && defined(ESPNOW_ENABLED)
@@ -358,6 +389,13 @@ void setup() {
     console.println("TCP provisioned");
 #endif
     log_buffer_init();
+#ifdef ESP32
+    // log_buffer_init() zera o buffer — logar o motivo do reset DEPOIS dele.
+    {
+        esp_reset_reason_t reason = esp_reset_reason();
+        log_add("info", "Boot: reset reason %s (%d)", reset_reason_str(reason), (int)reason);
+    }
+#endif
     log_add("info", "m_count=%d types=%d,%d", s_radio_mgr.get_count(),
             s_radio_mgr.get_type(0), s_radio_mgr.get_type(1));
     s_radio_mgr.init_all();
