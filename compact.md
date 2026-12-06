@@ -11,9 +11,17 @@ política de push, shared como fonte única, regras 1–57).
 
 ## Última posição
 
-**Data:** 2026-12-06 · **Branch:** `dev` · **Tag/versão do repo:** `v1.2.30` (hub em produção ainda reporta `v1.2.29`)
+**Data:** 2026-12-06 · **Branch:** `dev` · **Tag/versão do repo:** `v1.2.30` (hub em produção reporta `v1.2.30`)
 
-### Sessão 14 — hub TCP: re-register redundante + reboot sem mensagem
+### Sessão 15 — MCP do hub para assistentes de IA (portátil)
+
+1. Criado `mcp/hub_mcp.py`: servidor MCP **stdio** (JSON-RPC 2.0, só stdlib Python 3.10+) com 11 ferramentas: `hub_status`, `hub_sensors`, `hub_logs`, `hub_discover`, `hub_command`, `hub_sensor_action`, `hub_pairing`, `hub_publish`, `hub_restart`, `hub_console` e `hub_api`. `HUB_HOST` define o alvo (padrão `192.168.1.14`).
+2. Registrado em `opencode.json` (`mcp.servers.hub`, `type: local`, `protocol: legacy`, `HUB_HOST={env:HUB_HOST}`). O OpenCode reconectou ao vivo e as ferramentas apareceram como `tools.hub.*` via Code Mode. Validação real no hub: `/api/info` → `v1.2.30`, 4 paired/4 online, MQTT conectado; `/api/sensors` → 4 luzes; `/api/logs` e console `s` OK.
+3. **Console telnet é lento/intermitente na aceitação da sessão** (banner às vezes demora >1 s; uma tentativa sem resposta). Ajustado no MCP: banner até 1,5 s, espera de até 8 s, 2 tentativas; firmware do hub intacto. Ações destrutivas (`restart`, `remove`, console `c/r/w/m`, POST fora da lista segura no `hub_api`) exigem `confirm=true`.
+4. Documentação em `mcp/README.md` (config idêntica para OpenCode, Claude Desktop, Cursor/Cline); `AGENTS.md` regra 58 registrada. Testes `mcp/test_hub_mcp.py`: 14/14 OK (handshake, catálogo, filtros, name→slot, guards, allowlist, stdio ponta a ponta).
+5. Commit local no `dev`, **sem push**. Pendência: reiniciar a sessão/OpenCode para que o processo MCP carregue a versão final do script (o conectado na sessão 15 usa o código anterior ao ajuste do console).
+
+### Sessão anterior (2026-12-06) — sessão 14 — hub TCP: re-register redundante + reboot sem mensagem
 
 1. **Redundância confirmada**: `handle_register()` (`hub/src/tcp_radio_handler.cpp:286-321`, branch "already registered") chama `sensor_registry_save()` mesmo alterando só campos RAM (`online`, `last_seen`, `reconnect_count`, `fw_version`, `type`, `mac`, `radio_type`). O save grava `paired/type/slot/mac/name/client_chip/radio_type/bridge_id` — bytes idênticos. O node TCP re-registra a cada **120 s** (`REREGISTER_INTERVAL_MS`, `shared/src/tcp_node_protocol.cpp:26,352`), por isso a mensagem aparece continuamente. É ineficiência, não causa confirmada de reboot.
 2. **Hipótese do watchdog de RX descartada por evidência ao vivo**: `GET /api/info` em 192.168.1.14 → uptime 1131 s, RX=151, 4 paired/4 online, `ntp_synced=false`, MQTT conectado. `/api/logs` mostra boot contínuo (sem reboot) com reconexões MQTT em ~511 s e ~926 s. Teste telnet de 25 s: conexão estável, `s` respondeu, uptime subiu normalmente.
