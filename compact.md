@@ -18,7 +18,8 @@ política de push, shared como fonte única, regras 1–57).
 1. Autorizado pelo usuário: corrigidos os itens 1 e 2 da avaliação de saúde dos logs. Causa real da truncação era `LOG_MSG_MAX=64` em `log_add()` (mensagens tipo `[tcp] Command dispatch: ... (remaining=6)` eram cortadas em 63 caracteres), não o buffer JSON.
 2. `hub/include/config.h`: `LOG_MSG_MAX` 64 → **128**. `hub/src/log_buffer.cpp`: `s_json` 4096 → **6144**, `log_get_json()` reescrito para contar entradas completas de trás para frente e emitir só as que cabem (recentes primeiro), escapando `"`/`\` sem estourar o destino; `Gateway iniciado " FW_VERSION` (sem `v` duplicado).
 3. Teste host novo `tests/log_buffer/` (stubs `Arduino.h`/`config.h`) + `tests/run_log_buffer_test.sh`: 4 testes OK (boot, mensagens longas, buffer saturado, escapes). `hub_32_ota` SUCCESS (flash 1.401.550 B, RAM 77.260 B). `hub_8266_ota` falha **pré-existente** (`FreeRTOS.h`/`AsyncJson.h` ausentes) — não relacionada.
-4. `AGENTS.md` regra 59. **Não OTA** (firmware de produção segue v1.2.30); commit local no `dev`, sem push.
+4. `AGENTS.md` regra 59. Commit local `656c13a` no `dev`, sem push.
+5. **OTA autorizado e aplicado** (2026-12-06 20:22): `./hub/flash.sh -o 192.168.1.14` → SUCCESS em 103,65 s (espota). Verificado após reboot: `/api/info` `fw_version=v1.2.30`, `sketch_size=1.430.544` (era 1.430.432), boot reason `software (ESP.restart)`; `/api/logs` → `Gateway iniciado v1.2.30` (sem `vv`) e rádios 0/2 OK. Sensores 1/4 online nos primeiros segundos (reconexão TCP em andamento).
 
 ### Sessão anterior (2026-12-06) — sessão 15 — MCP do hub para assistentes de IA (portátil)
 
