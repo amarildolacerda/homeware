@@ -555,6 +555,7 @@ void web_server_init() {
         doc["host"] = mqtt_client_get_host();
         doc["port"] = mqtt_client_get_port();
         doc["user"] = mqtt_client_get_user();
+        doc["required"] = mqtt_client_is_required();
         String json;
         serializeJson(doc, json);
         request->send(200, "application/json", json);
@@ -571,7 +572,8 @@ void web_server_init() {
         uint16_t port = doc["port"];
         const char *user = doc["user"] | "";
         const char *pass = doc["pass"] | "";
-        mqtt_client_save_config(host, port, user, pass);
+        bool required = doc["required"] | false;
+        mqtt_client_save_config(host, port, user, pass, required);
         request->send(200, "application/json", "{\"status\":\"ok\"}");
     }));
 
@@ -868,7 +870,7 @@ void web_server_init() {
         const char *mqtt_user = doc["mqtt_user"] | "";
         const char *mqtt_pass = doc["mqtt_pass"] | "";
         if (strlen(mqtt_host) > 0) {
-            mqtt_client_save_config(mqtt_host, mqtt_port, mqtt_user, mqtt_pass);
+            mqtt_client_save_config(mqtt_host, mqtt_port, mqtt_user, mqtt_pass, doc["mqtt_required"] | false);
         }
         wifi_creds_save(ssid, pass);
         wifi_net_save(mode, ip, gw, mask, dns);

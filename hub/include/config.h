@@ -13,7 +13,7 @@
 #define PAIR_BUTTON_GPIO 0
 #define STATUS_LED_GPIO 2
 #define LOG_BUFFER_SIZE 50
-#define LOG_MSG_MAX 64
+#define LOG_MSG_MAX 128
 
 #define TIME_SYNC_INTERVAL_MS 300000
 #define NTP_RETRY_INTERVAL_MS 1800000
@@ -64,7 +64,8 @@
 // Telegram config now stored in LittleFS (config_store.h)
 // EEPROM offsets for Telegram are no longer used
 
-#define EEPROM_SIZE (EEPROM_OP_MODE_OFFSET + 2)
+#define EEPROM_MQTT_REQUIRED_OFFSET (EEPROM_OP_MODE_OFFSET + 1)
+#define EEPROM_SIZE (EEPROM_MQTT_REQUIRED_OFFSET + 1)
 
 #define WIFI_CONFIG_PORTAL_SSID "AgroHub_Setup"
 #define WIFI_CONFIG_PORTAL_PASS "password123"

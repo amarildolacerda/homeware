@@ -2,3 +2,6 @@
 [submodule "shared"]
 	path = shared
 	url = https://github.com/amarildolacerda/homeware_shared.git
+[submodule "esp-now"]
+	path = esp-now
+	url = https://github.com/amarildolacerda/esp-now.git

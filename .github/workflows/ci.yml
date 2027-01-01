@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev, main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [hub_32, lamp_espnow, switch]
+    steps:
+      - uses: actions/checkout@v4
+      # Só o shared é necessário para compilar; esp-now/wifimanager são
+      # gitlinks legados sem entrada completa no .gitmodules e quebram
+      # o checkout recursivo.
+      - run: git submodule update --init shared
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio
+          key: pio-${{ matrix.env }}-${{ hashFiles('platformio.ini') }}
+      - run: pip install platformio
+      - run: pio run -e ${{ matrix.env }}
