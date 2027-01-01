@@ -13,8 +13,10 @@ jobs:
         env: [hub_32, lamp_espnow, switch]
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      # Só o shared é necessário para compilar; esp-now/wifimanager são
+      # gitlinks legados sem entrada completa no .gitmodules e quebram
+      # o checkout recursivo.
+      - run: git submodule update --init shared
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
