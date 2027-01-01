@@ -56,6 +56,7 @@ input,select{width:100%;padding:10px 12px;border:1px solid var(--border);border-
 <div class="form-group"><label>Porta</label><input id="mqtt_port" placeholder="1883"></div>
 <div class="form-group"><label>Usuário</label><input id="mqtt_user" placeholder="(opcional)"></div>
 <div class="form-group"><label>Senha</label><input type="password" id="mqtt_pass" placeholder="(opcional)"></div>
+<div class="form-group"><label><input type="checkbox" id="mqtt_required"> MQTT obrigatório (reiniciar se cair)</label></div>
 </div>
 <button class="btn" id="save" onclick="save()">Salvar e Reiniciar</button>
 </div>
@@ -79,7 +80,8 @@ function save(){
     mqtt_host:document.getElementById('mqtt_host').value.trim(),
     mqtt_port:parseInt(document.getElementById('mqtt_port').value)||1883,
     mqtt_user:document.getElementById('mqtt_user').value.trim(),
-    mqtt_pass:document.getElementById('mqtt_pass').value};
+    mqtt_pass:document.getElementById('mqtt_pass').value,
+    mqtt_required:document.getElementById('mqtt_required').checked};
   fetch('/api/portal/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
     .then(function(r){if(!r.ok)throw new Error('erro');return r.json();})
     .then(function(){document.getElementById('save').textContent='Salvo! Reiniciando...';})

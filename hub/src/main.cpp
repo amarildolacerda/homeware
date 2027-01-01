@@ -441,6 +441,9 @@ void loop() {
         }
         if (s_last_rx_change_ms == 0) s_last_rx_change_ms = millis();
         bool rx_healthy = (millis() - s_last_rx_change_ms < HUB_RX_HEALTHY_MS);
+        // MQTT só entra na saúde se configurado como obrigatório; sem isso,
+        // broker fora do ar não reinicia o hub (nodes e dashboard seguem).
+        if (mqtt_client_is_required() && !mqtt_client_is_connected()) rx_healthy = false;
         if (g_hub_rx_wd.check(rx_healthy)) {
             console.printf("[%s] No RX for %lus with %d sensors paired, restarting...\n",
                            TAG, (millis() - s_last_rx_change_ms) / 1000,

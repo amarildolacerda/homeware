@@ -23,6 +23,7 @@ static unsigned long s_last_reconnect = 0;
 static bool s_should_reconnect = true;
 static unsigned long s_reconnect_interval_ms = 30000;
 static unsigned int s_consecutive_fails = 0;
+static bool s_mqtt_required = false;  // se true, watchdog reinicia sem MQTT
 
 #define MQTT_TOPIC_PREFIX "homeassistant"
 #define MQTT_RECONNECT_INITIAL_MS 30000
@@ -184,13 +185,14 @@ bool mqtt_client_load_config() {
         s_mqtt_pass[0] = '\0';
     }
 
+    s_mqtt_required = EEPROM.read(EEPROM_MQTT_REQUIRED_OFFSET) == 1;
     EEPROM.end();
 
     console.printf("[MQTT] Config loaded: %s:%d user='%s'\n", s_mqtt_host, s_mqtt_port, s_mqtt_user);
     return true;
 }
 
-bool mqtt_client_save_config(const char *host, uint16_t port, const char *user, const char *pass) {
+bool mqtt_client_save_config(const char *host, uint16_t port, const char *user, const char *pass, bool required) {
     EEPROM.begin(EEPROM_SIZE);
 
     for (int i = 0; i < 64; i++) {
@@ -205,9 +207,11 @@ bool mqtt_client_save_config(const char *host, uint16_t port, const char *user, 
         EEPROM.write(EEPROM_MQTT_PASS_OFFSET + i, i < (int)strlen(pass) ? pass[i] : 0);
     }
 
+    EEPROM.write(EEPROM_MQTT_REQUIRED_OFFSET, required ? 1 : 0);
     EEPROM.commit();
     EEPROM.end();
 
+    s_mqtt_required = required;
     strcpy(s_mqtt_host, host);
     s_mqtt_port = port;
     strcpy(s_mqtt_user, user);
@@ -306,6 +310,7 @@ void mqtt_client_loop() {
 }
 
 bool mqtt_client_is_connected() { return s_mqtt_connected; }
+bool mqtt_client_is_required() { return s_mqtt_required; }
 unsigned long mqtt_client_connected_since() { return s_mqtt_connected_since; }
 const char* mqtt_client_get_host() { return s_mqtt_host; }
 uint16_t mqtt_client_get_port() { return s_mqtt_port; }
