@@ -286,6 +286,7 @@ void web_server_init() {
         doc["gateway_id"] = get_gateway_device_id();
         doc["fw_version"] = FW_VERSION;
         doc["op_mode"] = op_mode_load();
+        doc["mqtt_required"] = mqtt_client_is_required();
 #if defined(ARDUINO_ARCH_ESP32)
         doc["platform"] = "esp32";
 #else

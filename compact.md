@@ -11,7 +11,20 @@ política de push, shared como fonte única, regras 1–57).
 
 ## Última posição
 
-**Data:** 2026-12-06 · **Branch:** `dev` · **Tag/versão do repo:** `v1.2.30` (hub em produção reporta `v1.2.30`)
+**Data:** 2027-01-01 · **Branch:** `dev` · **Tag/versão do repo:** `v1.2.30` → **`v1.2.31`** (hub em produção reporta `v1.2.31`, OTA aplicado)
+
+### Sessão 17 — versão não mudava no OTA + checkbox "MQTT obrigatório" ausente no dashboard
+
+1. **Causa da versão não mudar**: o upload funcionava (`sketch_size` passou de 1430544 → 1430992), mas `FW_VERSION` em `shared/src/shared_config.h` continuava `v1.2.30` (mesmo valor da tag/produção), apesar dos commits novos no `dev` (`700dc7e` etc.). Dashboard/API/log de boot exibem a constante compilada, não o binário.
+2. **Bump autorizado**: `FW_VERSION` → `v1.2.31` no submodule `shared` (branch `dev`, commit local `5ce60c7`) + bump do ponteiro no homeware.
+3. **Causa do checkbox ausente**: `700dc7e` adicionou `mqtt_required` só em `PAGE_PORTAL` + `/api/portal/setup`; o modal "Configurar MQTT" do dashboard (`PAGE_SETTINGS`), `saveMqttConfig()` e `/api/info` não tinham o campo.
+4. **Fix**: `hub/include/pages.h` — linha "Obrigatório" no card MQTT, checkbox `mqtt-required-input` no modal, `showMqttForm()` lê `/api/config/mqtt`, `saveMqttConfig()` envia `required`, `/docs` documenta o parâmetro; `hub/src/web_server.cpp` — `/api/info` expõe `mqtt_required`.
+5. **Validação**: `hub_32_ota` SUCCESS; `bash hub/flash.sh -o 192.168.1.14` SUCCESS (47,75 s). Após reboot: `fw_version=v1.2.31`, `mqtt_required=false`, boot reason `software (ESP.restart) (3)`, `Gateway iniciado v1.2.31`, 4/4 sensores online; `curl /settings` contém o checkbox e a linha de estado; `/api/config/mqtt` retorna `required`.
+6. Commit local no `dev`, **sem push** (shared e homeware). Observação: boot anterior ao OTA foi `panic/exception (4)` (regra 23, root cause ainda em aberto) e MQTT estava desconectado.
+
+---
+
+### Sessão anterior (2026-12-06) — sessão 16 — logs do hub: fim do corte no meio e `vv` no boot
 
 ### Sessão 16 — logs do hub: fim do corte no meio e `vv` no boot
 

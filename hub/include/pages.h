@@ -1160,6 +1160,7 @@ h3{font-size:0.95rem;font-weight:600;margin-bottom:16px}
 <div class="row"><span class="label">Porta</span><span class="value" id="s-port">--</span></div>
 <div class="row"><span class="label">Usuário</span><span class="value" id="s-user">--</span></div>
 <div class="row"><span class="label">Status</span><span class="value" id="s-status">--</span></div>
+<div class="row"><span class="label">Obrigatório</span><span class="value" id="s-mqtt-required">--</span></div>
 <div class="row"><span class="label">Conectado há</span><span class="value" id="s-mqtt-uptime">--</span></div>
 <button class="btn btn-primary" onclick="showMqttForm()" style="margin-top:12px;width:100%">Configurar MQTT</button>
 <button class="btn btn-secondary" onclick="doReregister()" style="margin-top:8px;width:100%">Forçar re-registro</button>
@@ -1187,6 +1188,7 @@ h3{font-size:0.95rem;font-weight:600;margin-bottom:16px}
 <div class="form-group"><label>Porta</label><input type="number" id="mqtt-port-input" placeholder="1883" min="1" max="65535"></div>
 <div class="form-group"><label>Usuário (opcional)</label><input type="text" id="mqtt-user-input" placeholder="usuario" maxlength="32"></div>
 <div class="form-group"><label>Senha (opcional)</label><input type="password" id="mqtt-pass-input" placeholder="senha" maxlength="32"></div>
+<div class="form-group"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="mqtt-required-input" style="width:auto"> MQTT obrigatório (reiniciar se cair)</label></div>
 <div style="display:flex;gap:8px;margin-top:16px">
 <button class="btn btn-primary" onclick="saveMqttConfig()">Salvar</button>
 <button class="btn btn-secondary" onclick="closeMqttForm()">Cancelar</button>
@@ -1307,6 +1309,7 @@ async function loadSettings() {
     document.getElementById('s-port').textContent = info.mqtt_port || '--';
     document.getElementById('s-user').textContent = info.mqtt_user || '--';
     document.getElementById('s-status').textContent = info.mqtt_connected ? 'Conectado' : 'Desconectado';
+    document.getElementById('s-mqtt-required').textContent = info.mqtt_required ? 'Sim' : 'Não';
     document.getElementById('mqtt-sum').textContent = info.mqtt_connected ? 'MQTT OK' : 'MQTT OFF';
     document.getElementById('mqtt-sum').className = 'badge ' + (info.mqtt_connected ? 'badge-ok' : 'badge-off');
     document.getElementById('s-mqtt-uptime').textContent = info.mqtt_connected && info.mqtt_connected_since ? fmtUptime(info.uptime_ms - info.mqtt_connected_since) : '--';
@@ -1340,14 +1343,17 @@ async function loadSettings() {
   }
 }
 
-function showMqttForm() {
+async function showMqttForm() {
   var host = document.getElementById('s-host').textContent;
   var port = document.getElementById('s-port').textContent;
   var user = document.getElementById('s-user').textContent;
+  var required = false;
+  try { required = (await api('/api/config/mqtt')).required === true; } catch(e) {}
   document.getElementById('mqtt-host-input').value = host === '--' ? '' : host;
   document.getElementById('mqtt-port-input').value = port === '--' ? '1883' : port;
   document.getElementById('mqtt-user-input').value = user === '--' ? '' : user;
   document.getElementById('mqtt-pass-input').value = '';
+  document.getElementById('mqtt-required-input').checked = required;
   document.getElementById('mqtt-modal').classList.add('show');
   document.getElementById('mqtt-host-input').focus();
 }
@@ -1363,7 +1369,7 @@ async function saveMqttConfig() {
   var pass = document.getElementById('mqtt-pass-input').value;
   if (!host) { showToast('IP do broker obrigatório', true); return; }
   try {
-    await api('/api/config/mqtt', {method:'POST', body:JSON.stringify({host:host, port:port, user:user, pass:pass})});
+    await api('/api/config/mqtt', {method:'POST', body:JSON.stringify({host:host, port:port, user:user, pass:pass, required:document.getElementById('mqtt-required-input').checked})});
     showToast('MQTT configurado: '+host+':'+port);
     closeMqttForm();
 loadSettings();
@@ -1915,7 +1921,8 @@ R"rawliteral(
 <tr><td><code>host</code></td><td>string</td><td>IP do broker MQTT</td></tr>
 <tr><td><code>port</code></td><td>number</td><td>Porta do broker</td></tr>
 <tr><td><code>user</code></td><td>string</td><td>Usuario (opcional)</td></tr>
-<tr><td><code>pass</code></td><td>string</td><td>Senha (opcional)</td></tr></table>
+<tr><td><code>pass</code></td><td>string</td><td>Senha (opcional)</td></tr>
+<tr><td><code>required</code></td><td>boolean</td><td>MQTT obrigatorio no watchdog (padrao false)</td></tr></table>
 </div>
 </div>
 
