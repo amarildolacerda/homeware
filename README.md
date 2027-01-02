@@ -1,5 +1,14 @@
 # AgriSense IoT
 
+**Sensor e relé onde o WiFi não chega — sem nuvem e sem mensalidade.**
+
+Galpão, curral, casa de bomba, talhão: os pontos que mais precisam de automação são os que o roteador não alcança. O AgriSense resolve com três rádios num hub só — **ESP-NOW** para o ponto sem WiFi, **LoRa** para o ponto distante, **TCP** onde há rede — tudo local, com dashboard próprio e integração ao Home Assistant via MQTT Discovery.
+
+- **Node de poucos dólares**: ESP8266/ESP32 como relé, clima/gás, presença, chuva e umidade do solo.
+- **Local-first de verdade**: funciona sem internet, sem conta e sem servidor de terceiro; se a conexão cai, a automação não cai junto.
+- **Alerta que chega**: Telegram direto do hub para gás, presença e dispositivo offline.
+- **Em produção**: hub e nodes rodando em instalação real, com OTA pelo navegador.
+
 Sistema de automação inteligente com sensores/atuadores ESP-NOW, hub gateway e server Python integrado ao Home Assistant.
 
 ```
