@@ -19,9 +19,11 @@ jobs:
         run: |
           pio run -e hub_32
           pio run -e switch
+          pio run -e lamp
           mkdir -p dist
           cp .pio/build/hub_32/firmware.bin dist/hub_32-${{ github.ref_name }}.bin
           cp .pio/build/switch/firmware.bin dist/switch-${{ github.ref_name }}.bin
+          cp .pio/build/lamp/firmware.bin dist/lamp-${{ github.ref_name }}.bin
           cd dist && sha256sum *.bin > SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
